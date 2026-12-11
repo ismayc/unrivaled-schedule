@@ -282,13 +282,14 @@ async function writeLogos(data) {
   const dir = join(ROOT, 'public/logos')
   await mkdir(dir, { recursive: true })
   // The site's crest file names carry a content hash, so read the current names off a
-  // page rather than hardcoding them.
+  // page rather than hardcoding them. The hash is not always hex: between December 9 and 10,
+  // 2026 the site moved from hex hashes to ones such as "0r-0p46zq6txl" and "3jnmm3k_f7abo".
   const tree = await getPage('/clubs')
   const srcs = new Map()
   const { walk } = await import('./lib/rsc.mjs')
   for (const n of walk(tree)) {
     const src = n.props?.src?.src
-    const m = typeof src === 'string' && /\/_next\/static\/media\/([a-z-]+)-x1300\.[0-9a-f]+\.png$/.exec(src)
+    const m = typeof src === 'string' && /\/_next\/static\/media\/([a-z-]+)-x1300\.[0-9A-Za-z_-]+\.png$/.exec(src)
     if (m) srcs.set(m[1], src)
   }
   for (const c of CLUBS) {
