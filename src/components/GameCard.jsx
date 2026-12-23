@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { TEAM_BY_ABBR } from '../data/teams.js'
 import { formatZoneAbbr, liveState, gameTime, gameCountdown, isImminent } from '../utils/time.js'
 import { watchableServices, broadcastNotBadged } from '../utils/watch.js'
 import { useFollow } from '../context/follow.jsx'
 import { useServices } from '../context/services.jsx'
 import TeamLogo from './TeamLogo.jsx'
+import Rosters, { rostersFor } from './Rosters.jsx'
 
 function Side({ abbr, score, winner, hideScores }) {
   const team = TEAM_BY_ABBR[abbr]
@@ -109,6 +111,12 @@ export default function GameCard({ game, tz, hideScores, onOpen }) {
   // per service. Empty (no badge) until the viewer picks services.
   const watch = watchableServices(game.broadcast, services)
 
+  // The rosters open in place. The toggle sits inside the card, which is itself a
+  // button, so it stops its click and keys from also opening the game detail.
+  const rosters = rostersFor(game)
+  const [showRosters, setShowRosters] = useState(false)
+  const rosterId = `rosters-${game.id}`
+
   const open = () => onOpen?.(game)
   const onKey = (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())
 
@@ -128,10 +136,33 @@ export default function GameCard({ game, tz, hideScores, onOpen }) {
         channelTba={state === 'upcoming' && !game.broadcast?.length}
         lead={game.note && <span className="note">{game.note}</span>}
         extra={
-          state === 'upcoming' &&
-          gameCountdown(game) && <span className="countdown">in {gameCountdown(game)}</span>
+          <>
+            {state === 'upcoming' && gameCountdown(game) && (
+              <span className="countdown">in {gameCountdown(game)}</span>
+            )}
+            {rosters && (
+              <button
+                className={`roster-toggle ${showRosters ? 'on' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShowRosters((v) => !v)
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+                aria-expanded={showRosters}
+                aria-controls={rosterId}
+              >
+                <span aria-hidden="true">{showRosters ? '▾' : '▸'}</span> Rosters
+              </button>
+            )}
+          </>
         }
       />
+      {rosters && showRosters && (
+        // A click on the open rosters reads them; it does not open the game detail.
+        <div className="game-rosters" onClick={(e) => e.stopPropagation()}>
+          <Rosters game={game} rosters={rosters} id={rosterId} />
+        </div>
+      )}
     </article>
   )
 }

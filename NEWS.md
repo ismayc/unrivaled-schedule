@@ -4,6 +4,14 @@ A dated changelog for The Unrivaled Schedule. Each heading is a calendar day; bu
 points capture every change made that day (features, fixes, data and source updates,
 deployment). Newest day on top.
 
+## 2026-12-23
+
+- **Rosters on the schedule.** A game not yet played has a "Rosters" toggle in its card
+  that opens both clubs' players, with position and height, and their head coaches. The
+  game detail lists them too. A played game shows its box score instead, since that is
+  the record of who played. The refresh reads each club's `/{club}/roster` page into
+  `src/data/rosters.js`; a page that still shows another season leaves that club out.
+
 ## 2026-11-08
 
 - **The clock rehearsal in CI runs its seven dates in parallel.** It ran them one after

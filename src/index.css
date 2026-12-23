@@ -1321,6 +1321,87 @@ select:hover,
   color: var(--accent);
 }
 
+/* ── Rosters ───────────────────────────────────────────────────────── */
+/* A text-size toggle in the meta line, so an unopened card looks as it did. */
+.roster-toggle {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.roster-toggle:hover,
+.roster-toggle.on {
+  color: var(--accent);
+}
+
+.game-rosters {
+  grid-column: 2;
+  width: 100%;
+  max-width: 44rem;
+  justify-self: center;
+  cursor: default;
+}
+
+/* Away and home side by side, as the card prints them. minmax(0, ...) keeps a long
+   name inside its column on a 390px phone. */
+.rosters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rs-club {
+  background: var(--bg-soft);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  min-width: 0;
+}
+
+.rs-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+
+.rs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.rs-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: 12.5px;
+}
+
+.rs-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rs-meta {
+  color: var(--text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rs-coach {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
 /* ── All-Star card ──────────────────────────────────────────────────── */
 /* A gold-tinted card that reads as an event, not one of the 15-team matchups
    (its captain-drafted sides have no logos). */
@@ -3681,7 +3762,8 @@ button.drill-row:hover {
     gap: 8px;
   }
 
-  .game-meta {
+  .game-meta,
+  .game-rosters {
     grid-column: 1;
   }
 

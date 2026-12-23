@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, act, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GAMES } from '../src/data/schedule.js'
+import { TEAM_BY_ABBR } from '../src/data/teams.js'
 import { HISTORY } from '../src/data/history.js'
 import { FollowProvider, useFollow } from '../src/context/follow.jsx'
 import { ServicesProvider, useServices } from '../src/context/services.jsx'
@@ -255,10 +256,65 @@ describe('GameCard', () => {
     wrap(<GameCard game={g} tz="UTC" hideScores={false} />)
     expect(screen.getByLabelText(/Watch on HBO Max/)).toBeInTheDocument()
     expect(document.querySelector('.side.winner')).not.toBeNull()
+    // A played game has its box score, so its card offers no rosters.
+    expect(screen.queryByRole('button', { name: 'Rosters' })).toBeNull()
+  })
+
+  it('opens both rosters in place, without opening the game detail', async () => {
+    const user = userEvent.setup()
+    const onOpen = vi.fn()
+    const g = upcoming.find((x) => x.home !== 'VIN' && x.away !== 'VIN' && [x.home, x.away].includes('MIS'))
+    wrap(<GameCard game={g} tz="UTC" onOpen={onOpen} />)
+    const toggle = screen.getByRole('button', { name: 'Rosters' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(document.querySelector('.rosters')).toBeNull()
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const panel = document.getElementById(toggle.getAttribute('aria-controls'))
+    expect(panel.querySelectorAll('.rs-club')).toHaveLength(2)
+    // Away first, as the card prints the clubs.
+    expect(panel.querySelector('.rs-head').textContent).toContain(TEAM_BY_ABBR[g.away].name)
+    expect(panel.querySelectorAll('.rs-player')).toHaveLength(12)
+    expect(panel.querySelector('.rs-meta').title).toMatch(/^(Guard|Forward|Wing|Center)$/)
+    // Mist's frozen roster has no coach, so only the other club prints a coach line.
+    expect(panel.querySelectorAll('.rs-coach')).toHaveLength(1)
+    await user.click(panel.querySelector('.rs-name'))
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('offers no rosters when a club has none listed, or for a forfeit', () => {
+    const g = upcoming.find((x) => x.home === 'VIN' || x.away === 'VIN')
+    const other = upcoming.find((x) => x.home !== 'VIN' && x.away !== 'VIN')
+    wrap(
+      <>
+        <GameCard game={g} tz="UTC" />
+        <GameCard game={{ ...other, id: 'ff', forfeit: other.home }} tz="UTC" />
+      </>
+    )
+    expect(screen.queryByRole('button', { name: 'Rosters' })).toBeNull()
   })
 })
 
 describe('GameDetail', () => {
+  it('lists both rosters for a game not yet played, and none for a played one', () => {
+    const g = upcoming.find((x) => x.home !== 'VIN' && x.away !== 'VIN')
+    const { rerender } = wrap(<GameDetail game={g} tz="UTC" onClose={() => {}} />)
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Rosters' })).toBeInTheDocument()
+    expect(dialog.querySelectorAll('.rs-player')).toHaveLength(12)
+    rerender(
+      <FollowProvider>
+        <ServicesProvider>
+          <GameDetail game={played[0]} tz="UTC" onClose={() => {}} />
+        </ServicesProvider>
+      </FollowProvider>
+    )
+    expect(screen.queryByRole('heading', { name: 'Rosters' })).toBeNull()
+  })
+
   const box2025 = s2025.games.find((g) => g.id === '73tp1uzii8x2')
 
   it('loads the box score, notes a gap in the league’s table, and shows service badges', async () => {

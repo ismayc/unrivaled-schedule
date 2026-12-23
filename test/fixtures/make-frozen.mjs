@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { HISTORY } from '../../src/data/history.js'
 import { TEAMS, SEASON } from '../../src/data/teams.js'
 import { BOX } from '../../src/data/boxscores.js'
+import { ROSTERS } from '../../src/data/rosters.js'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), 'frozen')
 const WEEKS_52 = 364 * 86400e3
@@ -48,6 +49,11 @@ await writeFile(join(OUT, 'schedule.js'), `${banner}export const GAMES = [\n${ga
 await writeFile(join(OUT, 'teams.js'), `${banner}export const SEASON = ${SEASON}\n\nexport const TEAMS = ${JSON.stringify(TEAMS, null, 2)}\n\nexport const TEAM_BY_ABBR = Object.fromEntries(TEAMS.map((t) => [t.abbr, t]))\n\nexport const ALL_ABBRS = TEAMS.filter((t) => t.seasons.includes(SEASON)).map((t) => t.abbr)\n`)
 await writeFile(join(OUT, 'history.js'), `${banner}export const HISTORY = ${JSON.stringify(HISTORY)}\n\nexport const HISTORY_BY_YEAR = Object.fromEntries(HISTORY.map((s) => [s.year, s]))\n\nexport const HISTORY_YEARS = HISTORY.map((s) => s.year)\n`)
 await writeFile(join(OUT, 'boxscores.js'), `${banner}export const BOX = ${JSON.stringify(box)}\n`)
+// Rosters as committed, less Vinyl's (so a game with one club unlisted shows no toggle)
+// and less Mist's coach (so a roster without a coach line renders).
+const rosters = { ...ROSTERS, MIS: { ...ROSTERS.MIS, coach: null } }
+delete rosters.VIN
+await writeFile(join(OUT, 'rosters.js'), `${banner}export const ROSTER_SEASON = ${SEASON}\n\nexport const ROSTERS = ${JSON.stringify(rosters, null, 2)}\n`)
 // Chosen to differ from any live stamp, so guards.test.js can tell the two apart.
 await writeFile(join(OUT, 'meta.js'), `${banner}export const DATA_UPDATED_AT = '2027-02-09T12:00:00.000Z'\n`)
 console.log(`${games.length} games, ${games.filter((g) => g.score).length} played`)

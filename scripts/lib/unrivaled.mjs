@@ -1,4 +1,4 @@
-// Parsers for the three unrivaled.basketball pages the viewer is built from. Node
+// Parsers for the four unrivaled.basketball pages the viewer is built from. Node
 // built-ins only. Each takes the plain tree from rsc.mjs and returns data, or throws with
 // the page and the part it could not read: a quiet partial read is how a scraper ships a
 // wrong table, so anything unexpected stops the refresh instead.
@@ -6,6 +6,7 @@
 //   /schedule?season=YYYY      every game of a season: id, clubs, score or tip label
 //   /game/{id}                 date and tip, venue, channels, line score, round label
 //   /game/{id}/box-score       one table of player lines per club
+//   /{slug}/roster             a club's current players and head coach
 //
 // Facts checked against the live pages on November 7, 2026:
 //   - Order is away then home everywhere: the schedule's "Mist vs Phantom" marks Phantom
@@ -319,6 +320,48 @@ export function parseBoxScore(tree, id) {
     out.team[abbr] = team
   })
   return out
+}
+
+// ── Club roster page ──────────────────────────────────────────────────────────
+// /{slug}/roster, checked December 23, 2026: an h1 "2027 Roster", one <article> card per
+// player (first name in a span, last name in the /player/ link, then "G · 6-0 ·
+// Connecticut", the last part a college or a country and left out for some players), and a Staff block where
+// "Head Coach" follows the coach's name. Class names carry a build hash, so the parser
+// goes by element types, links, and text only.
+const ROSTER_H1 = /^(\d{4}) Roster$/
+
+export function parseRoster(tree, slug) {
+  const where = `/${slug}/roster`
+  const h1 = [...walk(tree)].find((n) => n.type === 'h1')
+  const m = ROSTER_H1.exec(textOf(h1 || '').trim())
+  if (!m) throw new Error(`${where}: no "YYYY Roster" heading`)
+  const players = new Map()
+  for (const card of walk(tree)) {
+    if (card.type !== 'article') continue
+    const nodes = [...walk(card)]
+    const link = nodes.find((n) => typeof n.props.href === 'string' && n.props.href.startsWith('/player/'))
+    if (!link) continue
+    const id = link.props.href.slice('/player/'.length)
+    const parent = nodes.find((n) => n.kids.includes(link))
+    const i = parent.kids.indexOf(link)
+    const first = textOf(parent.kids[i - 1] || '').trim()
+    const last = textOf(link).trim()
+    const [pos, ht, from] = textOf(parent.kids[i + 1] || '').split('·').map((s) => s.trim())
+    if (!first || !last || !/^[GFCW]{1,2}(-[GFCW])?$/.test(pos || ''))
+      throw new Error(`${where}: cannot read the player card for ${id}`)
+    players.set(id, { id, name: `${first} ${last}`, pos, ...(ht ? { ht } : {}), ...(from ? { from } : {}) })
+  }
+  // A 3-on-3 club carries six players; a short or long read means the page changed.
+  if (players.size < 4 || players.size > 10) throw new Error(`${where}: ${players.size} players`)
+  const label = [...walk(tree)].find((n) => n.type === 'span' && textOf(n).trim() === 'Head Coach')
+  const holder = label && [...walk(tree)].find((n) => n.kids.includes(label))
+  const coach = holder ? textOf(holder.kids[holder.kids.indexOf(label) - 1] || '').trim() || null : null
+  const last = (p) => p.name.split(' ').slice(1).join(' ')
+  return {
+    year: Number(m[1]),
+    coach,
+    players: [...players.values()].sort((a, b) => last(a).localeCompare(last(b)) || a.name.localeCompare(b.name)),
+  }
 }
 
 // Points the league's own player rows leave out, per club: the TEAM row minus the sum of

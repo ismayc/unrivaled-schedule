@@ -15,6 +15,8 @@ import { GAMES as FROZEN_GAMES } from './fixtures/frozen/schedule.js'
 import { HISTORY as FROZEN_HISTORY } from './fixtures/frozen/history.js'
 import { BOX as FROZEN_BOX } from './fixtures/frozen/boxscores.js'
 import { TEAMS as FROZEN_TEAMS } from './fixtures/frozen/teams.js'
+import { ROSTERS } from '../src/data/rosters.js'
+import { ROSTERS as FROZEN_ROSTERS } from './fixtures/frozen/rosters.js'
 import { DATA_UPDATED_AT } from '../src/data/meta.js'
 import { DATA_UPDATED_AT as FROZEN_DATA_UPDATED_AT } from './fixtures/frozen/meta.js'
 
@@ -263,6 +265,7 @@ describe('frozen data', () => {
     expect(HISTORY).toBe(FROZEN_HISTORY)
     expect(BOX).toBe(FROZEN_BOX)
     expect(TEAMS).toBe(FROZEN_TEAMS)
+    expect(ROSTERS).toBe(FROZEN_ROSTERS)
     // A string has no identity, so the frozen stamp is chosen to differ from the live
     // one: equal values here can only mean the import was redirected.
     expect(DATA_UPDATED_AT).toBe(FROZEN_DATA_UPDATED_AT)

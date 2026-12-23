@@ -20,14 +20,14 @@ snapshot of every season.
 
 | View | What it shows |
 |---|---|
-| **Schedule** | Every game grouped by day in your timezone, with the next game counting down on top. The last week of results and the next two weeks of game-days by default; "Earlier games" opens the whole season by month. Filters: search (`team:`, `city:`, `venue:`, `tv:`), club, my followed clubs, my services, phase, and in progress / upcoming / finished. A game with no tip time yet says "Time TBD", and one with no channel yet says "Channel TBA". |
+| **Schedule** | Every game grouped by day in your timezone, with the next game counting down on top. The last week of results and the next two weeks of game-days by default; "Earlier games" opens the whole season by month. Filters: search (`team:`, `city:`, `venue:`, `tv:`), club, my followed clubs, my services, phase, and in progress / upcoming / finished. A game with no tip time yet says "Time TBD", and one with no channel yet says "Channel TBA". A game not yet played has a "Rosters" toggle that opens both clubs' players (position and height) and head coaches in the card. |
 | **Standings** | The regular-season table with the playoff line, clinched and eliminated marks, points for and against, the last five, the streak, and net points per game. A star marks a club placed by a tiebreaker; hover it to see which one. |
 | **Playoffs** | The bracket, one game per round. Before the playoffs it is projected from the current table. |
 | **Stats** | Regular-season leaders in eight categories and club scoring, all added up from the box scores. |
 | **History** | Each completed season (2025, 2026) through the same table, bracket, and leaders, plus a champions table. |
 
-A game opens a detail with the score by quarter, the full box score, the venue and
-channels, and the season's meetings between the two clubs. A club opens a panel with its
+A game opens a detail with the score by quarter, the full box score (or, before tip, both
+rosters), the venue and channels, and the season's meetings between the two clubs. A club opens a panel with its
 record, players, and every game. A player opens a line for every season they played and
 that season's game log. Spoiler-free mode (on by default) hides the current season's
 scores, records, brackets, and player numbers until you reveal them; the archive always
@@ -52,6 +52,7 @@ three pages from it:
 | `/schedule?season=YYYY` | every game of a season: id, clubs, and the final score or tip label |
 | `/game/{id}` | date and tip, venue, channels, score by quarter, and the round ("Game 2", "Semifinals", "Championship") |
 | `/game/{id}/box-score` | one table of player lines per club |
+| `/{club}/roster` | the club's current players (position, height, college or country) and head coach |
 
 The fetch is polite on purpose: one request at a time with a pause between them, and a
 finished game is never fetched again once its box score is committed. It refuses to write

@@ -18,6 +18,7 @@ import {
   channelOf,
   clubAbbr,
   sameWhen,
+  parseRoster,
 } from '../scripts/lib/unrivaled.mjs'
 import { shortName } from '../scripts/fetch-schedule.mjs'
 
@@ -262,5 +263,63 @@ describe('the schedule label, compared across zones', () => {
     expect(sameWhen('5:00 PM MST', 'tip time to be set', opener)).toBe(false)
     expect(sameWhen(undefined, '5:00 PM MST', opener)).toBe(false)
     expect(sameWhen('6:00 PM CT', '5:00 PM MST', undefined)).toBe(false)
+  })
+})
+
+describe('the club roster page', () => {
+  // Saved December 23, 2026 from /breeze/roster.
+  it('reads six players, in last-name order, and the head coach', () => {
+    const r = parseRoster(page('roster-breeze'), 'breeze')
+    expect(r.year).toBe(2027)
+    expect(r.coach).toBe('Jarell Christian')
+    expect(r.players.map((p) => p.name)).toEqual([
+      'Monique Billings',
+      'Paige Bueckers',
+      'DiJonai Carrington',
+      'Kaitlyn Chen',
+      'Kahleah Copper',
+      'Dominique Malonga',
+    ])
+    expect(r.players.find((p) => p.name === 'Paige Bueckers')).toEqual({
+      id: 'paige-bueckers-osz1lblmgodi',
+      name: 'Paige Bueckers',
+      pos: 'G',
+      ht: '6-0',
+      from: 'Connecticut',
+    })
+    // No school or country printed: the field is left out, not empty.
+    expect(r.players.find((p) => p.name === 'Kaitlyn Chen')).toEqual({
+      id: 'kaitlyn-chen-228eqzgjykl3',
+      name: 'Kaitlyn Chen',
+      pos: 'G',
+      ht: '5-9',
+    })
+  })
+
+  // Hand-built trees for the failure paths, in the shape rsc.mjs returns.
+  const el = (type, props, ...kids) => ({ type, props: props || {}, kids })
+  const card = (id, first, last, meta) =>
+    el('article', null, el('div', null, el('span', null, first), el('$L3', { href: `/player/${id}` }, last), el('span', null, meta)))
+  const roster = (cards, extra = []) => el('root', null, el('h1', null, '2027 Roster'), ...cards, ...extra)
+  const six = (meta = 'G · 5-9') => Array.from({ length: 6 }, (_, i) => card(`p${i}`, 'A', `B${i}`, meta))
+
+  it('has no coach when the staff block is missing, and reads a card with no height', () => {
+    const r = parseRoster(roster(six('G')), 'x')
+    expect(r.coach).toBeNull()
+    expect(r.players[0]).toEqual({ id: 'p0', name: 'A B0', pos: 'G' })
+    const blank = roster(six(), [el('div', null, el('span', null, 'Head Coach'))])
+    expect(parseRoster(blank, 'x').coach).toBeNull()
+  })
+
+  it('stops on a page it cannot read', () => {
+    expect(() => parseRoster(el('root', null, el('h1', null, 'Roster')), 'x')).toThrow(/no "YYYY Roster" heading/)
+    expect(() => parseRoster(el('root', null), 'x')).toThrow(/heading/)
+    expect(() => parseRoster(roster(six().slice(0, 3)), 'x')).toThrow(/3 players/)
+    expect(() => parseRoster(roster(six('Guard · 5-9')), 'x')).toThrow(/cannot read the player card for p0/)
+    expect(() => parseRoster(roster([el('article', null, el('div', null, el('$L3', { href: '/player/q' }, 'B')))]), 'x')).toThrow(
+      /cannot read the player card for q/
+    )
+    // An article with no player link (a news card) is not a player.
+    expect(parseRoster(roster([...six(), el('article', null, el('span', null, 'News'))]), 'x').players).toHaveLength(6)
   })
 })

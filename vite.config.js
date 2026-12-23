@@ -13,6 +13,7 @@ const FROZEN = new Map([
   [abs('./src/data/boxscores.js'), abs('./test/fixtures/frozen/boxscores.js')],
   [abs('./src/data/teams.js'), abs('./test/fixtures/frozen/teams.js')],
   [abs('./src/data/meta.js'), abs('./test/fixtures/frozen/meta.js')],
+  [abs('./src/data/rosters.js'), abs('./test/fixtures/frozen/rosters.js')],
 ])
 
 // `LIVE_DATA=1` (npm run test:data) runs only test/live/ and reads the real modules.

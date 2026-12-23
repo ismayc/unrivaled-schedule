@@ -9,6 +9,7 @@ import { useServices } from '../context/services.jsx'
 import { useModalA11y } from '../hooks/useModalA11y.js'
 import { useBox } from '../hooks/useBox.js'
 import TeamLogo from './TeamLogo.jsx'
+import Rosters, { rostersFor } from './Rosters.jsx'
 import { LEAGUE } from '../config/league.js'
 
 // The quarter breakdown. The fourth quarter is untimed and played to a target score,
@@ -175,6 +176,7 @@ export default function GameDetail({ game, tz, hideScores, onClose, onPickTeam, 
   const airedOn = broadcastNotBadged(game.broadcast, watch)
   const rec = (abbr) => records[abbr] && `${records[abbr].w}–${records[abbr].l}`
   const stage = game.seasonType === 'playoffs' ? ROUND_LABELS[game.round] : 'Regular season'
+  const rosters = rostersFor(game)
 
   return (
     <div className="modal-wrap" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -273,6 +275,13 @@ export default function GameDetail({ game, tz, hideScores, onClose, onPickTeam, 
             </div>
           )}
         </dl>
+
+        {rosters && (
+          <>
+            <h4 className="md-sub">Rosters</h4>
+            <Rosters game={game} rosters={rosters} />
+          </>
+        )}
 
         {game.score && !hide && (
           <div className="md-panel">

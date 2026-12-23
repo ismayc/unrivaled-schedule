@@ -7,6 +7,7 @@ import { GAMES } from '../../src/data/schedule.js'
 import { HISTORY } from '../../src/data/history.js'
 import { BOX } from '../../src/data/boxscores.js'
 import { TEAMS, TEAM_BY_ABBR, SEASON } from '../../src/data/teams.js'
+import { ROSTERS, ROSTER_SEASON } from '../../src/data/rosters.js'
 import { rankTable } from '../../src/utils/standings.js'
 import { buildBracket } from '../../src/utils/bracket.js'
 import App from '../../src/App.jsx'
@@ -82,6 +83,24 @@ describe('the archive', () => {
 
   it('names every club with a crest file', () => {
     for (const t of TEAMS) expect(t.slug).toMatch(/^[a-z-]+$/)
+  })
+})
+
+describe('rosters', () => {
+  it('are for the current season, and list only current clubs with distinct players', () => {
+    expect(ROSTER_SEASON).toBe(SEASON)
+    const ids = []
+    for (const [abbr, r] of Object.entries(ROSTERS)) {
+      expect(TEAM_BY_ABBR[abbr]?.seasons, abbr).toContain(SEASON)
+      expect(r.players.length, abbr).toBeGreaterThanOrEqual(4)
+      for (const p of r.players) {
+        expect(p.name, p.id).toMatch(/\S \S/)
+        expect(p.pos, p.id).toMatch(/^[GFCW]/)
+        ids.push(p.id)
+      }
+    }
+    // A player listed by two clubs means a page was read wrong.
+    expect(new Set(ids).size).toBe(ids.length)
   })
 })
 
